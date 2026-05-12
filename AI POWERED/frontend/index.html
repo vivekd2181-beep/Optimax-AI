@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimax AI— Predictive Analytics Platform</title>
+    <meta name="description" content="Enterprise AI-powered customer churn prediction with real-time analytics, SHAP explainability, and 3D visualizations.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] },
+                    colors: {
+                        brand: { cyan: '#00f0ff', purple: '#a855f7', blue: '#3b82f6', pink: '#ec4899' },
+                        surface: { '900': '#0a0a0f', '800': '#12121a', '700': '#1a1a26', '600': '#22222e' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; background: #0a0a0f; color: #e2e8f0; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #0a0a0f; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+
+        .glass { background: rgba(15,15,25,0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.06); }
+        .glass-strong { background: rgba(15,15,25,0.85); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.08); }
+        .glass-subtle { background: rgba(15,15,25,0.35); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.04); }
+
+        .glow-cyan { box-shadow: 0 0 30px rgba(0,240,255,0.15), 0 0 60px rgba(0,240,255,0.05); }
+        .glow-purple { box-shadow: 0 0 30px rgba(168,85,247,0.15), 0 0 60px rgba(168,85,247,0.05); }
+        .glow-blue { box-shadow: 0 0 30px rgba(59,130,246,0.15), 0 0 60px rgba(59,130,246,0.05); }
+        .text-glow { text-shadow: 0 0 30px rgba(0,240,255,0.4); }
+
+        .gradient-text { background: linear-gradient(135deg, #00f0ff 0%, #a855f7 50%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .gradient-text-2 { background: linear-gradient(90deg, #00f0ff, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .animate-gradient { background-size: 200% 200%; animation: grad 6s ease infinite; }
+        @keyframes grad { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+        .animate-pulse-slow { animation: pulse-s 3s ease-in-out infinite; }
+        @keyframes pulse-s { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+        .animate-spin-slow { animation: spin 20s linear infinite; }
+
+        .btn-primary { background: linear-gradient(135deg, #00f0ff, #3b82f6); color: #000; font-weight: 700; border: none; cursor: pointer; transition: all 0.3s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,240,255,0.3); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-secondary { background: rgba(255,255,255,0.05); color: #e2e8f0; font-weight: 600; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: all 0.3s; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.08); border-color: rgba(0,240,255,0.3); color: #00f0ff; transform: translateY(-1px); }
+
+        .btn-danger { background: rgba(239,68,68,0.15); color: #ef4444; font-weight: 600; border: 1px solid rgba(239,68,68,0.2); cursor: pointer; transition: all 0.3s; }
+        .btn-danger:hover { background: rgba(239,68,68,0.25); transform: translateY(-1px); }
+
+        .card-hover { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .card-hover:hover { transform: translateY(-6px); border-color: rgba(0,240,255,0.2); }
+
+        .shimmer { position: relative; overflow: hidden; }
+        .shimmer::after { content:''; position:absolute; top:0; left:-100%; width:100%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.03),transparent); animation: shimmer 3s infinite; }
+        @keyframes shimmer { 100%{left:100%} }
+
+        #three-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+        .fade-in { animation: fadeIn 0.6s ease forwards; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+        .fade-in-up { animation: fadeInUp 0.5s ease forwards; }
+        @keyframes fadeInUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+        .slide-in-right { animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideInRight { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+
+        .scale-in { animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes scaleIn { from{opacity:0;transform:scale(0.9)} to{opacity:1;transform:scale(1)} }
+
+        .sidebar-link { transition: all 0.2s; border-left: 3px solid transparent; }
+        .sidebar-link:hover, .sidebar-link.active { background: rgba(0,240,255,0.05); border-left-color: #00f0ff; color: #00f0ff; }
+
+        .metric-bar { transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .input-field { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #e2e8f0; transition: all 0.3s; }
+        .input-field:focus { outline: none; border-color: rgba(0,240,255,0.4); background: rgba(255,255,255,0.07); box-shadow: 0 0 20px rgba(0,240,255,0.1); }
+        .input-field::placeholder { color: #475569; }
+
+        /* Drop Zone */
+        .drop-zone { border: 2px dashed rgba(255,255,255,0.08); transition: all 0.3s ease; }
+        .drop-zone:hover, .drop-zone.drag-over { border-color: rgba(0,240,255,0.4); background: rgba(0,240,255,0.03); }
+        .drop-zone.drag-over .drop-icon { transform: scale(1.2); color: #00f0ff; }
+
+        /* Toast notification */
+        .toast-enter { animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .toast-exit { animation: toastOut 0.3s ease forwards; }
+        @keyframes toastIn { from{opacity:0;transform:translateX(100%) scale(0.8)} to{opacity:1;transform:translateX(0) scale(1)} }
+        @keyframes toastOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(100%)} }
+
+        /* Loading spinner */
+        .spinner { border: 3px solid rgba(255,255,255,0.05); border-top: 3px solid #00f0ff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+
+        /* Loading screen */
+        .loading-screen { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0a0a0f; }
+        .loading-orb { width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #00f0ff, #3b82f6, #a855f7); animation: orbPulse 2s ease-in-out infinite, orbFloat 3s ease-in-out infinite; box-shadow: 0 0 60px rgba(0,240,255,0.3), 0 0 120px rgba(0,240,255,0.1); }
+        @keyframes orbPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+        @keyframes orbFloat { 0%,100%{margin-top:0} 50%{margin-top:-15px} }
+        .loading-bar { width: 200px; height: 3px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; margin-top: 30px; }
+        .loading-bar-inner { height: 100%; background: linear-gradient(90deg, #00f0ff, #a855f7); border-radius: 10px; animation: loadBar 2s ease-in-out infinite; }
+        @keyframes loadBar { 0%{width:0%;margin-left:0} 50%{width:70%;margin-left:15%} 100%{width:0%;margin-left:100%} }
+
+        /* Progress ring */
+        .progress-ring-circle { transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1); transform: rotate(-90deg); transform-origin: 50% 50%; }
+
+        /* Table styles */
+        .table-row { transition: background 0.2s; }
+        .table-row:hover { background: rgba(255,255,255,0.02); }
+
+        /* Tag/Badge styles */
+        .badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; padding: 4px 10px; border-radius: 9999px; }
+        .badge-success { background: rgba(34,197,94,0.12); color: #22c55e; }
+        .badge-warning { background: rgba(245,158,11,0.12); color: #f59e0b; }
+        .badge-danger { background: rgba(239,68,68,0.12); color: #ef4444; }
+        .badge-info { background: rgba(0,240,255,0.10); color: #00f0ff; }
+        .badge-purple { background: rgba(168,85,247,0.12); color: #a855f7; }
+
+        /* Mobile sidebar overlay */
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 40; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .sidebar-overlay.active { opacity: 1; pointer-events: auto; }
+        .mobile-sidebar { position: fixed; top: 0; left: -280px; width: 280px; height: 100vh; z-index: 50; transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .mobile-sidebar.open { left: 0; }
+
+        /* Toggle switch */
+        .toggle-track { width: 44px; height: 24px; border-radius: 12px; background: rgba(255,255,255,0.08); transition: background 0.3s; cursor: pointer; position: relative; }
+        .toggle-track.active { background: rgba(0,240,255,0.3); }
+        .toggle-thumb { width: 18px; height: 18px; border-radius: 50%; background: #475569; position: absolute; top: 3px; left: 3px; transition: all 0.3s; }
+        .toggle-track.active .toggle-thumb { left: 23px; background: #00f0ff; box-shadow: 0 0 10px rgba(0,240,255,0.4); }
+
+        /* Stagger children animation */
+        .stagger-children > * { opacity: 0; animation: fadeInUp 0.5s ease forwards; }
+        .stagger-children > *:nth-child(1) { animation-delay: 0.05s; }
+        .stagger-children > *:nth-child(2) { animation-delay: 0.1s; }
+        .stagger-children > *:nth-child(3) { animation-delay: 0.15s; }
+        .stagger-children > *:nth-child(4) { animation-delay: 0.2s; }
+        .stagger-children > *:nth-child(5) { animation-delay: 0.25s; }
+        .stagger-children > *:nth-child(6) { animation-delay: 0.3s; }
+        .stagger-children > *:nth-child(7) { animation-delay: 0.35s; }
+        .stagger-children > *:nth-child(8) { animation-delay: 0.4s; }
+
+        /* Skeleton loading */
+        .skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%; animation: skeleton-loading 1.5s infinite; border-radius: 8px; }
+        @keyframes skeleton-loading { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+        /* Notification dot */
+        .notification-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; position: absolute; top: -2px; right: -2px; animation: pulse-s 2s ease-in-out infinite; }
+
+        /* Context menu / dropdown */
+        .dropdown-menu { background: rgba(18,18,26,0.95); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+        .dropdown-item { padding: 8px 16px; font-size: 13px; transition: all 0.15s; cursor: pointer; }
+        .dropdown-item:hover { background: rgba(0,240,255,0.05); color: #00f0ff; }
+    </style>
+</head>
+<body>
+    <canvas id="three-canvas"></canvas>
+    <div id="root"></div>
+    <script src="three-bg.js"></script>
+    <script type="text/babel" src="components.js"></script>
+    <script type="text/babel" src="pages.js"></script>
+    <script type="text/babel" src="dashboard.js"></script>
+    <script type="text/babel" src="datasets.js"></script>
+    <script type="text/babel" src="settings.js"></script>
+    <script type="text/babel" src="app.js"></script>
+</body>
+</html>
